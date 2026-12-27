@@ -1,11 +1,13 @@
 graph TD
-    User[Engenheiro DevOps] -->|Terraform Apply| AWS[AWS Cloud\nVPC / Security Group]
-    AWS -->|Provisiona| EC2[Instancia EC2\nUbuntu 22.04 LTS]
-    User -->|Ansible Playbook| EC2
-    subgraph Servidor [Servidor EC2]
-        Docker[Docker Engine]
-        Compose[Docker Compose]
-        Docker --> Compose
-        Compose --> BContainer[Container books-service\nPort 8001]
-        Compose --> LContainer[Container loans-service\nPort 8002]
+    User[Quem opera o laboratório] -->|terraform apply| Docker
+    User -->|ansible-playbook| Ansible[Ansible\nconfere /health]
+    subgraph PC [Computador local, sem nuvem]
+        Docker[Docker] --> Rede
+        subgraph Rede [Rede biblioteca-net-tf]
+            Books[Container books-service\nPorta 8001]
+            Loans[Container loans-service\nPorta 8002]
+            Loans -->|HTTP| Books
+        end
     end
+    Ansible -->|books_host:8001| Books
+    Ansible -->|loans_host:8002| Loans
