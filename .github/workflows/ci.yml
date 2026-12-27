@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [master]
+    branches: [master, 'correcao/**']
   pull_request:
     branches: [master]
   workflow_dispatch:
@@ -25,3 +25,32 @@ jobs:
       - run: python -m compileall -q app
       - run: docker compose config --quiet
       - run: python -m unittest discover -s tests
+  laboratorio:
+    name: Seguir o guia no Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: Conferir a escrita
+        run: |
+          terraform -chdir=terraform init -input=false
+          terraform -chdir=terraform fmt -check
+          terraform -chdir=terraform validate
+      - name: Criar os containers
+        run: terraform -chdir=terraform apply -auto-approve -input=false
+      - name: Conferir com o Ansible
+        run: ansible-playbook -i ansible/inventory.ini ansible/instalar-biblioteca.yml
+      - name: Serviço fora do ar precisa dar erro
+        run: |
+          docker stop loans-service
+          if ansible-playbook -i ansible/inventory.ini ansible/instalar-biblioteca.yml -e tentativas=1 -e espera=1; then
+            echo "O playbook passou com um serviço desligado."; exit 1
+          fi
+      - name: Apagar o laboratório
+        if: always()
+        run: terraform -chdir=terraform destroy -auto-approve -input=false
