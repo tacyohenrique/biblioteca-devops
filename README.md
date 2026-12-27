@@ -1,6 +1,6 @@
 # Sistema da Biblioteca Escolar — Microsserviços, DevOps & Gerência de Configuração
 
-Repositório oficial da solução desenvolvida para a **Atividade Integradora**, adotando a **Opção B (Dois Microsserviços)**. O projeto contempla arquitetura desacoplada em microsserviços, containerização via Docker, automação de infraestrutura com Terraform, gerência de configuração com Ansible, práticas de DevSecOps, diagramas e histórico de commits incrementais simulando os papéis da equipe.
+Repositório oficial da solução desenvolvida para a **Atividade Integradora**, adotando a **Opção B (Dois Microsserviços)**. O projeto contempla arquitetura desacoplada em microsserviços, containerização via Docker, containers criados pelo Terraform na própria máquina, conferência com Ansible, práticas de DevSecOps, diagramas e histórico de commits incrementais simulando os papéis da equipe.
 
 ---
 
@@ -52,50 +52,86 @@ biblioteca-devops/
 
 ---
 
-## 3. Tutorial Completo de Execução e Reprodução
+## 3. Como ligar e conferir
 
-Para colocar o sistema em funcionamento de maneira padronizada, reprodutível e automatizada, execute os comandos abaixo nas respectivas etapas:
+Tudo roda em containers no próprio computador. Nada é criado na nuvem.
 
-### Passo 1: Provisionamento de Infraestrutura (Terraform)
-Os recursos de nuvem (VPC, Security Groups restritos e instâncias EC2) são criados automaticamente pelo Terraform:
+Precisa de Docker ligado, Terraform 1.5 ou mais novo e, para a conferência, Ansible (no Windows, pelo WSL).
+
+### Só com o Docker Compose
+
+O caminho mais curto, na raiz do repositório:
+
 ```bash
-cd terraform
-terraform init
-terraform plan
-terraform apply -auto-approve
-```
-
-### Passo 2: Configuração Automática do Servidor (Ansible)
-Após obter o endereço IP público da instância EC2 provisionada, edite o arquivo `ansible/inventory.ini` substituindo `YOUR_SERVER_IP` pelo IP real e execute o playbook:
-```bash
-cd ../ansible
-ansible-playbook -i inventory.ini instalar-biblioteca.yml
-```
-
-### Passo 3: Execução e Teste Local com Docker Compose
-Para testar a stack completa localmente em containers Docker isolados:
-```bash
-cd ..
 docker compose up -d --build
 ```
-Os serviços estarão acessíveis em:
-- **Microsserviço de Livros:** `http://localhost:8001/docs` (Swagger UI)
-- **Microsserviço de Empréstimos:** `http://localhost:8002/docs` (Swagger UI)
 
-### Passo 4: Teste de Reprodução e Limpeza
-Para validar a idempotência e destruir o ambiente conforme exigido no teste de reprodução:
+- Livros: `http://localhost:8001/docs`
+- Empréstimos: `http://localhost:8002/docs`
+
+Para desligar: `docker compose down`.
+
+### Com Terraform e Ansible
+
+O Compose e o Terraform usam os mesmos nomes de container. Desligue um antes de ligar o outro.
+
+1. Criar a rede, as imagens e os containers, no Linux ou no WSL:
+
+   ```bash
+   cd terraform
+   terraform init
+   terraform apply
+   ```
+
+   No Windows, pelo PowerShell, troque o último comando:
+
+   ```powershell
+   terraform apply -var "docker_host=npipe:////./pipe/docker_engine"
+   ```
+
+2. Conferir se os dois serviços responderam. Se um estiver fora do ar, o playbook termina com erro:
+
+   ```bash
+   cd ../ansible
+   ansible-playbook -i inventory.ini instalar-biblioteca.yml
+   ```
+
+3. Apagar o que o Terraform criou:
+
+   ```bash
+   cd ../terraform
+   terraform destroy
+   ```
+
+### Em dois computadores
+
+Um roda livros e o outro roda empréstimos. Troque `IP_DOS_LIVROS` e `IP_DOS_EMPRESTIMOS` pelos endereços na rede local.
+
+No computador dos livros:
+
 ```bash
-cd terraform
-terraform destroy -auto-approve
+terraform apply -var service_to_deploy=books
+```
+
+No dos empréstimos:
+
+```bash
+terraform apply -var service_to_deploy=loans -var books_service_url=http://IP_DOS_LIVROS:8001
+```
+
+Para conferir, de qualquer um dos dois:
+
+```bash
+ansible-playbook -i inventory.ini instalar-biblioteca.yml -e books_host=IP_DOS_LIVROS -e loans_host=IP_DOS_EMPRESTIMOS
 ```
 
 ---
 
 ## 4. Práticas de Segurança e DevSecOps
 
-- **Confidencialidade:** Isolamento de rede via Docker Bridge e regras estritas de Security Group no Terraform.
+- **Confidencialidade:** Rede Docker própria para os dois serviços. As portas 8001 e 8002 ficam abertas na máquina, sem login: use só em rede de confiança.
 - **Integridade:** Validação rígida de payloads de entrada com Pydantic e versionamento com rastreabilidade de commits.
-- **Disponibilidade:** Política de reinicialização automática (`restart: always`) nos containers e automação idempotente com Ansible.
+- **Disponibilidade:** Reinício automático (`restart: always`) no Compose e conferência dos dois serviços com Ansible.
 
 ---
 
