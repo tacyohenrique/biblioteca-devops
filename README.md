@@ -1,5 +1,7 @@
 # Sistema da Biblioteca Escolar — Microsserviços, DevOps & Gerência de Configuração
 
+**Português** · [English](README.en.md)
+
 Repositório oficial da solução desenvolvida para a **Atividade Integradora**, adotando a **Opção B (Dois Microsserviços)**. O projeto contempla arquitetura desacoplada em microsserviços, containerização via Docker, automação de infraestrutura com Terraform, gerência de configuração com Ansible, práticas de DevSecOps, diagramas e histórico de commits incrementais simulando os papéis da equipe.
 
 ---
