@@ -126,3 +126,5 @@ python -m unittest discover -s tests
 ```
 
 A suíte simula o catálogo e não precisa de containers em execução.
+
+[Trello público](https://trello.com/b/xEWQ6iko)
