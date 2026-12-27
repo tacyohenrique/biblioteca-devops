@@ -8,7 +8,7 @@ terraform {
 }
 
 provider "docker" {
-  host = "npipe:////./pipe/docker_engine"
+  host = var.docker_host
 }
 
 # Construindo as imagens
@@ -56,8 +56,7 @@ resource "docker_container" "loans_container" {
   image = docker_image.loans_image.image_id
 
   env = [
-    # Isso precisa ser configurado com o IP do PC1 quando rodar no PC2
-    "BOOKS_SERVICE_URL=http://books-service:8001"
+    "BOOKS_SERVICE_URL=${var.books_service_url}"
   ]
 
   ports {
