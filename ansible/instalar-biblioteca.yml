@@ -1,27 +1,30 @@
 ---
-- name: Validação e Configuração de Segurança Pós-Deploy
+# Confere se os dois serviços responderam. Se um estiver fora do ar, o playbook falha.
+- name: Conferir os serviços da biblioteca
   hosts: biblioteca_servers
+  gather_facts: false
+  vars:
+    # Computador de cada serviço. Com os dois na mesma máquina, fica localhost.
+    books_host: localhost
+    loans_host: localhost
+    tentativas: 5
+    espera: 3
   tasks:
-    - name: DevSecOps - Garantir que o microsserviço de Livros (Books) está respondendo
-      uri:
-        url: http://localhost:8001/health
-        return_content: yes
-      register: books_health
-      failed_when: "'healthy' not in books_health.content"
-      retries: 5
-      delay: 3
-      ignore_errors: yes
+    - name: Conferir a saúde dos serviços
+      ansible.builtin.uri:
+        url: "http://{{ item.host }}:{{ item.porta }}/health"
+        return_content: true
+      register: saude
+      until: saude.status == 200 and 'healthy' in (saude.content | default(''))
+      retries: "{{ tentativas }}"
+      delay: "{{ espera }}"
+      changed_when: false
+      loop:
+        - { nome: livros, host: "{{ books_host }}", porta: 8001 }
+        - { nome: empréstimos, host: "{{ loans_host }}", porta: 8002 }
+      loop_control:
+        label: "{{ item.nome }} em {{ item.host }}:{{ item.porta }}"
 
-    - name: DevSecOps - Garantir que o microsserviço de Empréstimos (Loans) está respondendo
-      uri:
-        url: http://10.0.3.214:8002/health
-        return_content: yes
-      register: loans_health
-      failed_when: "'healthy' not in loans_health.content"
-      retries: 5
-      delay: 3
-      ignore_errors: yes
-
-    - name: Relatório de Segurança e Deploy
-      debug:
-        msg: "DevSecOps Concluído: Ambientes isolados validados no servidor atual."
+    - name: Mostrar o resultado
+      ansible.builtin.debug:
+        msg: "Livros e empréstimos responderam."
