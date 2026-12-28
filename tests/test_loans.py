@@ -23,6 +23,23 @@ class Emprestimos(unittest.TestCase):
         self.assertEqual(erro.exception.status_code, status)
         self.assertEqual(loans.consultar_emprestimos(), [])
 
+    def test_numero_gerado_e_repeticao_sem_efeito_no_catalogo(self):
+        primeiro = loans.registrar_emprestimo(loans.LoanCreate(book_id=1, usuario="Teste"))
+        self.assertEqual(primeiro["id"], 1)
+        self.get.reset_mock()
+        self.put.reset_mock()
+        with self.assertRaises(HTTPException) as erro:
+            loans.registrar_emprestimo(self.dados)
+        self.assertEqual(erro.exception.status_code, 409)
+        self.get.assert_not_called()
+        self.put.assert_not_called()
+        segundo = loans.registrar_emprestimo(loans.LoanCreate(book_id=2, usuario="Teste"))
+        self.assertEqual(segundo["id"], 2)
+        self.put.return_value.json.return_value = {"disponivel": True}
+        for emprestimo in (primeiro, segundo):
+            self.assertFalse(loans.registrar_devolucao(emprestimo["id"])["ativo"])
+        self.assertEqual(loans.verificar_emprestimos_ativos(), [])
+
     def test_consulta_sem_resposta(self):
         self.get.side_effect = loans.requests.Timeout()
         self.conferir_recusa(503)

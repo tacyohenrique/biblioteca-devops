@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import date
+from threading import Lock
 import logging
 import os
 import requests
@@ -19,11 +20,12 @@ class Loan(BaseModel):
     ativo: bool = True
 
 class LoanCreate(BaseModel):
-    id: int
+    id: Optional[int] = None
     book_id: int
     usuario: str
 
 fake_db_loans = []
+loan_lock = Lock()
 
 @app.get("/health")
 def health_check():
@@ -75,20 +77,24 @@ def atualizar_catalogo(loan_id: int, book_id: int, disponivel: bool):
 
 @app.post("/loans", response_model=Loan, status_code=201)
 def registrar_emprestimo(loan_in: LoanCreate):
-    if not DEMO:
-        consultar_disponibilidade(loan_in.book_id)
-        atualizar_catalogo(loan_in.id, loan_in.book_id, False)
+    with loan_lock:
+        if loan_in.id is not None and any(loan["id"] == loan_in.id for loan in fake_db_loans):
+            raise HTTPException(409, "Número de empréstimo já utilizado")
+        loan_id = max((loan["id"] for loan in fake_db_loans), default=0) + 1
+        if not DEMO:
+            consultar_disponibilidade(loan_in.book_id)
+            atualizar_catalogo(loan_id, loan_in.book_id, False)
 
-    new_loan = {
-        "id": loan_in.id,
-        "book_id": loan_in.book_id,
-        "usuario": loan_in.usuario,
-        "data_emprestimo": str(date.today()),
-        "data_devolucao": None,
-        "ativo": True
-    }
-    fake_db_loans.append(new_loan)
-    return new_loan
+        new_loan = {
+            "id": loan_id,
+            "book_id": loan_in.book_id,
+            "usuario": loan_in.usuario,
+            "data_emprestimo": str(date.today()),
+            "data_devolucao": None,
+            "ativo": True
+        }
+        fake_db_loans.append(new_loan)
+        return new_loan
 
 @app.post("/loans/{loan_id}/return", response_model=Loan)
 def registrar_devolucao(loan_id: int):
