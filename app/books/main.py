@@ -46,7 +46,7 @@ def cadastrar_livro(book: Book):
     for b in fake_db_books:
         if b["id"] == book.id:
             raise HTTPException(status_code=400, detail="ID de livro já cadastrado")
-    fake_db_books.append(book.dict())
+    fake_db_books.append(book.model_dump())
     return book
 
 @app.put("/books/{book_id}", response_model=Book)
