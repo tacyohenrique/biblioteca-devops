@@ -68,6 +68,15 @@ class Emprestimos(unittest.TestCase):
         loans.registrar_devolucao(1)
         self.assertEqual(loans.verificar_emprestimos_ativos(), [])
 
+    def test_devolucao_de_livro_ausente_registra_e_encerra(self):
+        loans.registrar_emprestimo(self.dados)
+        self.put.return_value.status_code = 404
+        with self.assertLogs(loans.logger, level="WARNING") as registro:
+            devolucao = loans.registrar_devolucao(1)
+        self.assertFalse(devolucao["ativo"])
+        self.assertIn("livro=2", registro.output[0])
+        self.assertFalse(loans.verificar_emprestimos_ativos())
+
     def test_demonstracao_explicita(self):
         with patch.object(loans, "DEMO", True):
             loans.registrar_emprestimo(self.dados)

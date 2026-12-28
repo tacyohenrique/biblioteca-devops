@@ -1,23 +1,27 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from typing import List, Optional
-import os
+from pydantic import BaseModel, Field, PositiveInt, StringConstraints
+from typing import Annotated, List, Optional
+from datetime import date
 
 app = FastAPI(title="Microsserviço de Livros", version="1.0.0")
 
+Nome = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Ano = Annotated[int, Field(ge=1450, le=date.today().year + 1)]
+
+
 class Book(BaseModel):
-    id: int
-    titulo: str
-    autor: str
-    categoria: str
-    ano: int
+    id: PositiveInt
+    titulo: Nome
+    autor: Nome
+    categoria: Nome
+    ano: Ano
     disponivel: bool = True
 
 class BookUpdate(BaseModel):
-    titulo: Optional[str] = None
-    autor: Optional[str] = None
-    categoria: Optional[str] = None
-    ano: Optional[int] = None
+    titulo: Optional[Nome] = None
+    autor: Optional[Nome] = None
+    categoria: Optional[Nome] = None
+    ano: Optional[Ano] = None
     disponivel: Optional[bool] = None
 
 # In-memory storage for simplicity & robustness in container demo
@@ -35,7 +39,7 @@ def listar_livros():
     return fake_db_books
 
 @app.get("/books/{book_id}", response_model=Book)
-def consultar_livro(book_id: int):
+def consultar_livro(book_id: PositiveInt):
     for book in fake_db_books:
         if book["id"] == book_id:
             return book
@@ -50,7 +54,7 @@ def cadastrar_livro(book: Book):
     return book
 
 @app.put("/books/{book_id}", response_model=Book)
-def atualizar_livro(book_id: int, book_update: BookUpdate):
+def atualizar_livro(book_id: PositiveInt, book_update: BookUpdate):
     for idx, book in enumerate(fake_db_books):
         if book["id"] == book_id:
             updated_data = book.copy()
@@ -69,9 +73,11 @@ def atualizar_livro(book_id: int, book_update: BookUpdate):
     raise HTTPException(status_code=404, detail="Livro não encontrado")
 
 @app.delete("/books/{book_id}", status_code=204)
-def excluir_livro(book_id: int):
+def excluir_livro(book_id: PositiveInt):
     for idx, book in enumerate(fake_db_books):
         if book["id"] == book_id:
+            if not book["disponivel"]:
+                raise HTTPException(409, "Livro emprestado não pode ser excluído")
             fake_db_books.pop(idx)
             return
     raise HTTPException(status_code=404, detail="Livro não encontrado")
