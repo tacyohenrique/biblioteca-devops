@@ -112,6 +112,8 @@ O desenvolvimento seguiu uma abordagem incremental com commits realizados cobrin
 
 ## Confirmação de empréstimos
 
+Em `POST /loans`, informe `book_id` e `usuario`. O serviço gera o número do empréstimo. Um número já usado enviado pelo cliente recebe HTTP 409 antes de consultar o catálogo. O catálogo recusa a exclusão de um livro emprestado. Se o livro já estiver ausente na devolução (404), o serviço encerra o empréstimo e registra o caso. Falhas de comunicação continuam pendentes de conferência.
+
 O serviço usa o catálogo por padrão. Para demonstrar apenas a lista em memória, inicie o serviço de empréstimos com `LOANS_DEMO=1`. Esse modo ignora o catálogo e não verifica a disponibilidade dos livros.
 
 Em caso de HTTP 503 durante uma atualização, o catálogo pode ter recebido a mudança mesmo sem responder. Confira o identificador do livro e do empréstimo nos logs, consulte `GET /books/{id}` e compare com `GET /loans/active`. Antes de repetir, confirme com o operador se houve movimentação física e corrija a disponibilidade no catálogo se necessário. Uma devolução sem confirmação mantém o empréstimo ativo. A lista de demonstração é perdida ao reiniciar o serviço.
@@ -121,7 +123,7 @@ Em caso de HTTP 503 durante uma atualização, o catálogo pode ter recebido a m
 Em um ambiente virtual, na raiz, execute:
 
 ```bash
-python -m pip install -r app/loans/requirements.txt
+python -m pip install -r app/books/requirements.txt -r app/loans/requirements.txt httpx2==2.18.4
 python -m compileall -q app
 docker compose config --quiet
 python -m unittest discover -s tests

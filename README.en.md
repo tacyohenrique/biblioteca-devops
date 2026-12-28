@@ -97,6 +97,8 @@ The backlog, requirements, diagrams, planning, service implementation, Dockerfil
 
 The service uses the catalog by default. `LOANS_DEMO=1` enables an in-memory demonstration without availability checks. Restarting clears the demo list.
 
+Send `book_id` and `usuario` to `POST /loans`. The service assigns the loan number. A reused number supplied by a client returns HTTP 409 before any catalog call. The catalog rejects deletion of a borrowed book. A missing book (404) on return closes the loan and logs the incident.
+
 An HTTP 503 during an update can mean the catalog accepted the change but did not respond. Check the book and loan identifiers in logs, compare `GET /books/{id}` with `GET /loans/active`, confirm physical movement with the operator and reconcile availability before retrying. An unconfirmed return leaves the loan active.
 
 ### Local tests with Python 3.11
@@ -104,7 +106,7 @@ An HTTP 503 during an update can mean the catalog accepted the change but did no
 From the root in a virtual environment:
 
 ```bash
-python -m pip install -r app/loans/requirements.txt
+python -m pip install -r app/books/requirements.txt -r app/loans/requirements.txt httpx2==2.18.4
 python -m compileall -q app
 docker compose config --quiet
 python -m unittest discover -s tests

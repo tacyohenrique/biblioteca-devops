@@ -15,6 +15,13 @@ class Catalogo(unittest.TestCase):
         self.loans = self.enterContext(TestClient(loans.app))
         self.dados = {"id": 3, "titulo": "Livro", "autor": "Autora", "categoria": "Romance", "ano": 2020}
 
+    def test_cadastro_consulta_edicao_exclusao(self):
+        self.assertEqual(self.client.post("/books", json=self.dados).status_code, 201)
+        self.assertEqual(self.client.get("/books/3").json(), {**self.dados, "disponivel": True})
+        self.assertEqual(self.client.put("/books/3", json={"titulo": "  Outro livro  "}).json()["titulo"], "Outro livro")
+        self.assertEqual(self.client.delete("/books/3").status_code, 204)
+        self.assertEqual(self.client.get("/books/3").status_code, 404)
+
     def test_livro_emprestado_nao_pode_ser_apagado(self):
         self.assertEqual(self.client.put("/books/1", json={"disponivel": False}).status_code, 200)
         self.assertEqual(self.client.delete("/books/1").status_code, 409)
