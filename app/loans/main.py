@@ -81,7 +81,9 @@ def atualizar_catalogo(loan_id: int, book_id: int, disponivel: bool):
 @app.post("/loans", response_model=Loan, status_code=201)
 def registrar_emprestimo(loan_in: LoanCreate):
     with loan_lock:
-        if loan_in.id is not None and any(loan["id"] == loan_in.id for loan in fake_db_loans):
+        if loan_in.id is not None and any(
+            loan_in.id in (loan["id"], loan.get("id_externo")) for loan in fake_db_loans
+        ):
             raise HTTPException(409, "Número de empréstimo já utilizado")
         loan_id = max((loan["id"] for loan in fake_db_loans), default=0) + 1
         if not DEMO:
@@ -90,6 +92,7 @@ def registrar_emprestimo(loan_in: LoanCreate):
 
         new_loan = {
             "id": loan_id,
+            "id_externo": loan_in.id,
             "book_id": loan_in.book_id,
             "usuario": loan_in.usuario,
             "data_emprestimo": str(date.today()),

@@ -40,6 +40,17 @@ class Emprestimos(unittest.TestCase):
             self.assertFalse(loans.registrar_devolucao(emprestimo["id"])["ativo"])
         self.assertEqual(loans.verificar_emprestimos_ativos(), [])
 
+    def test_repeticao_de_numero_externo_diferente_do_gerado(self):
+        primeiro = loans.registrar_emprestimo(loans.LoanCreate(id=50, book_id=1, usuario="Teste"))
+        self.assertEqual(primeiro["id"], 1)
+        self.get.reset_mock()
+        self.put.reset_mock()
+        with self.assertRaises(HTTPException) as erro:
+            loans.registrar_emprestimo(loans.LoanCreate(id=50, book_id=2, usuario="Teste"))
+        self.assertEqual(erro.exception.status_code, 409)
+        self.get.assert_not_called()
+        self.put.assert_not_called()
+
     def test_consulta_sem_resposta(self):
         self.get.side_effect = loans.requests.Timeout()
         self.conferir_recusa(503)
